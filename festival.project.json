@@ -1,0 +1,16 @@
+{
+  "name": "Thai Festival",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Festival": { "$path": "festival/Rules.luau" },
+      "Art": { "$path": "festival/Art.luau" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": { "Festival": { "$path": "festival/Festival.client.luau" } }
+    },
+    "Workspace": {
+      "Spawn": { "$className": "SpawnLocation", "$properties": { "Anchored": true } }
+    }
+  }
+}

@@ -4,6 +4,18 @@ A modular Luau framework for single-lane 2D battles in Roblox. **Ember Pass** is
 
 ![Hero selection in Roblox Studio](Heroes.jpg)
 
+## Thai Festival • เทศกาลเสน่ห์ไทย
+
+![Thai Festival game selection in Roblox Studio](Festival.jpg)
+
+Build the standalone Thai-language **Soft Power Thailand** game with `rojo build festival.project.json -o ThaiFestival.rbxlx`. Open that file in Roblox Studio and press **Play**. It is a separate mini-game collection with its own rules and UI. The default project still builds Ember Pass.
+
+- **ครัวไทย / Thai kitchen** — pick three ingredients for each order. Each round with no mistakes earns a star. These are simplified ingredient puzzles, not full recipes.
+- **มวยไทย / Muay Thai** — time six pad strikes as the marker crosses the green zone. Two successful strikes earn a star.
+- **ระนาดเอก / Ranat ek** — repeat a growing three- to five-note sequence. Use the visual cues or the replay button. The pitches use a built-in Roblox sound as a placeholder, not a recording of a traditional instrument.
+
+Earn at least one star in each booth to unlock the celebration. Only the best result per booth counts. Scores reset on a fresh session or when starting a new festival. Run `luau tests/festival.luau` for scoring, shuffled orders, timing, memory, retries and completion checks. Desktop Studio playtests covered all three booths. Mobile devices and audio fidelity remain untested.
+
 ## Installation
 
 1. Install Roblox Studio and the [Rojo CLI](https://rojo.space/docs/v7/getting-started/installation/).
