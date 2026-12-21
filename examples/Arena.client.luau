@@ -86,7 +86,14 @@ action.Font = Enum.Font.GothamBold
 action.TextSize = 22
 action.TextColor3 = color("141634")
 Instance.new("UICorner", action).CornerRadius = UDim.new(0, 12)
-label(arena, 640, 434, 300, 72, "Auto attack  •  Tap burst\nto hit all enemies", 17, "c6c5ed")
+local guard = action:Clone()
+guard.Position = UDim2.fromOffset(638, 435)
+guard.Parent = arena
+local warning = label(arena, 250, 88, 460, 44, "", 21, "ffffff")
+warning.BackgroundColor3 = color("812c4e")
+warning.BackgroundTransparency = 0
+warning.Visible = false
+Instance.new("UICorner", warning).CornerRadius = UDim.new(0, 10)
 
 -- Two alternating poses share the body. Feet move on the second frame.
 local heroArt = {
@@ -133,6 +140,9 @@ local function restart()
     battle = Battle.new(config.hero, Rarity.roll(config.tiers, math.random()), config.stages)
 end
 restart()
+guard.Activated:Connect(function()
+    battle:guard()
+end)
 action.Activated:Connect(function()
     if battle.status == "playing" then battle:burst() else restart() end
 end)
@@ -170,8 +180,26 @@ RunService.PreRender:Connect(function(dt)
         end
     end
     if battle.hero.hp > 0 then draw(battle.hero, dt) end
+    warning.Visible = false
     for _, actor in battle.enemies do
         if actor.hp > 0 then draw(actor, dt) end
+        if actor.hp > 0 and actor.windup > 0 and battle.status == "playing" then
+            warning.Visible = true
+            local protected = battle.hero.shield > actor.windup
+            warning.BackgroundColor3 = color(protected and "16655f" or "812c4e")
+            warning.Text = string.format("METEOR   %.1f s   /   %s", actor.windup,
+                protected and "SHIELDED" or "GUARD NOW")
+        end
+    end
+    guard.Visible = battle.status == "playing"
+    guard.BackgroundColor3 = color("62f5dc")
+    if battle.hero.shield > 0 then
+        guard.Text = string.format("SHIELDED   %.1f s", battle.hero.shield)
+    elseif battle.guardCooldown > 0 then
+        guard.Text = string.format("GUARD   %.1f s", battle.guardCooldown)
+        guard.BackgroundColor3 = color("a19bc6")
+    else
+        guard.Text = "GUARD"
     end
     local progress = battle.progress
     local current = config.stages[progress.stage]

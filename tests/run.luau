@@ -101,4 +101,29 @@ test("defeat persists without input", function()
     b:step(1)
     assert(b.status == "lost" and not b:burst())
 end)
+test("meteor warning, impact, and guard", function()
+    local function run(block)
+        local b = Battle.new(config.hero, config.tiers[1], {{waves = {config.stages[2].waves[2]}}})
+        for _ = 1, 125 do b:step(1/60) end
+        assert(b.enemies[1].windup > 0 and b.hero.hp == b.hero.maxHp)
+        if block then assert(b:guard() and not b:guard()) end
+        for _ = 1, 75 do b:step(1/60) end
+        assert(b.enemies[1].windup == 0)
+        return b.hero.maxHp - b.hero.hp
+    end
+    assert(run(false) == 24 and run(true) == 0)
+end)
+
+test("guard expires and recharges independently", function()
+    local b = Battle.new(config.hero, config.tiers[1], config.stages)
+    assert(b:guard() and b:burst())
+    for _ = 1, 100 do b:step(1/60) end
+    assert(Combat.damage(b.hero, 5) == 5 and not b:guard())
+    for _ = 1, 210 do b:step(1/60) end
+    assert(b:guard())
+    b.status = "lost"
+    b.guardCooldown = 0
+    assert(not b:guard())
+end)
+
 print(count, "tests passed")

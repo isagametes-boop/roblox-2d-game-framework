@@ -3,7 +3,7 @@ local Combat = {}
 -- Returns actual HP removed. Armor cannot reduce a hit below one.
 function Combat.damage(target, amount)
     assert(amount > 0)
-    if target.hp <= 0 then return 0 end
+    if target.hp <= 0 or target.shield > 0 then return 0 end
     local hit = math.min(target.hp, math.max(1, math.round(amount) - target.armor))
     target.hp -= hit
     target.flash = 0.1

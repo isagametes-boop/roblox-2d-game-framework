@@ -15,6 +15,7 @@ function Character.new(def: Definition, team: string, x: number, multiplier: num
         power = math.max(1, math.round(def.power * scale)), armor = def.armor or 0,
         interval = def.interval, reach = def.reach, speed = def.speed,
         boss = def.boss == true, enraged = false, cooldown = 0, flash = 0,
+        shield = 0, windup = 0, specialDelay = 2,
     }
 end
 
@@ -24,6 +25,7 @@ function Character.tick(actor: Actor, dt: number)
     assert(dt >= 0)
     actor.cooldown = math.max(0, actor.cooldown - dt)
     actor.flash = math.max(0, actor.flash - dt)
+    actor.shield = math.max(0, actor.shield - dt)
 end
 
 return Character

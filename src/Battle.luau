@@ -16,7 +16,7 @@ function Battle.new(heroDef, tier, stages)
     local self = setmetatable({
         hero = Character.new(heroDef, "hero", 110, tier.multiplier),
         tier = tier.name, progress = Waves.new(stages), enemies = {},
-        status = "playing", recharge = 0, elapsed = 0,
+        status = "playing", recharge = 0, guardCooldown = 0, elapsed = 0,
     }, Battle)
     spawnWave(self)
     return self
@@ -32,10 +32,18 @@ function Battle:burst()
     return true
 end
 
+function Battle:guard()
+    if self.status ~= "playing" or self.guardCooldown > 0 then return false end
+    self.hero.shield = 1.5
+    self.guardCooldown = 5
+    return true
+end
+
 local function tick(self, dt)
     local hero = self.hero
     Character.tick(hero, dt)
     self.recharge = math.max(0, self.recharge - dt)
+    self.guardCooldown = math.max(0, self.guardCooldown - dt)
     local nearest
     for _, enemy in self.enemies do
         if enemy.hp > 0 and (not nearest or enemy.x < nearest.x) then

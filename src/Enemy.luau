@@ -17,6 +17,21 @@ function Enemy.step(actor, hero, dt)
     local gap = hero.x - actor.x
     local travel = math.clamp(math.abs(gap) - actor.reach, 0, actor.speed * dt)
     actor.x += math.sign(gap) * travel
+    -- The opening meteor ignores range. Charging replaces normal attacks.
+    if actor.boss then
+        if actor.windup > 0 then
+            actor.windup = math.max(0, actor.windup - dt)
+            if actor.windup > 0 then return 0 end
+            actor.specialDelay = 5
+            actor.cooldown = actor.interval
+            return Combat.damage(hero, actor.power * 2)
+        end
+        actor.specialDelay -= dt
+        if actor.specialDelay <= 0 then
+            actor.windup = 1.2
+            return 0
+        end
+    end
     return Combat.attack(actor, hero)
 end
 
