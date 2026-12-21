@@ -70,16 +70,25 @@ test("stage rollover and terminal state", function()
     assert(w:advance() == config.stages[1].waves[2])
     assert(w:advance() == config.stages[2].waves[1])
     w:advance()
+    assert(w:advance() == config.stages[3].waves[1])
+    w:advance()
+    w:advance()
     assert(w:advance() == nil and w.done and w:advance() == nil)
     assert(not pcall(Waves.new, {{waves = {}}}))
 end)
 
-local function simulate(tier, active, fps)
-    local b = Battle.new(config.hero, tier, config.stages)
+local function simulate(tier, active, fps, hero)
+    local b = Battle.new(hero or config.hero, tier, config.stages, {intermissions = true})
     for _ = 1, 90 * fps do
-        if active then b:burst() end
+        if b.status == "camp" then b:choose(b.progress.stage == 2 and "power" or "heal") end
+        if active then
+            b:burst()
+            for _, enemy in b.enemies do
+                if enemy.windup > 0 then b:guard() end
+            end
+        end
         b:step(1/fps)
-        if b.status ~= "playing" then break end
+        if b.status == "lost" or b.status == "won" then break end
     end
     print(tier.name, active, fps, b.status, b.hero.hp)
     return b
@@ -124,6 +133,49 @@ test("guard expires and recharges independently", function()
     b.status = "lost"
     b.guardCooldown = 0
     assert(not b:guard())
+end)
+
+test("all heroes can complete the campaign", function()
+    for _, hero in config.heroes do
+        local b = simulate(config.tiers[1], true, 60, hero)
+        assert(b.status == "won", hero.name)
+        assert(b.stats.kills == 11 and b.stats.damage > 0 and b.stats.guards > 0)
+    end
+end)
+
+test("camp blocks time and permits only one upgrade", function()
+    for _, reward in {"power", "heal", "armor"} do
+        local b = Battle.new(config.hero, config.tiers[1], config.stages, {intermissions = true})
+        for _ = 1, 1800 do
+            b:burst()
+            b:step(1/60)
+            if b.status == "camp" then break end
+        end
+        local seconds = b.stats.seconds
+        assert(b.status == "camp" and not b:burst() and not b:guard())
+        b:step(1)
+        assert(b.stats.seconds == seconds and not b:choose("invalid"))
+        assert(b:choose(reward) and not b:choose(reward))
+        assert(b.hero.power == (reward == "power" and 18 or 15))
+        assert(b.hero.maxHp == (reward == "heal" and 125 or 105))
+        assert(b.hero.armor == (reward == "armor" and 3 or 0))
+        assert(b.status == "playing" and #b.enemies == 2)
+    end
+end)
+
+test("healing, hit callbacks, and actual damage totals", function()
+    local sum = 0
+    local b = Battle.new(config.heroes[2], config.tiers[1], config.stages, {
+        onHit = function(source, target, damage)
+            assert(source.team ~= target.team)
+            sum += damage
+        end,
+    })
+    b.hero.hp -= 3
+    assert(b:burst() and b.hero.hp == b.hero.maxHp)
+    for _ = 1, 600 do b:step(1/60) end
+    assert(sum > 0 and sum == b.stats.damage + b.stats.taken)
+    assert(b.stats.kills >= 1 and b.stats.bursts == 1)
 end)
 
 print(count, "tests passed")

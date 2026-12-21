@@ -2,7 +2,7 @@
   "name": "roblox-2d-game-framework",
   "tree": {
     "$className": "DataModel",
-    "ReplicatedStorage": { "Game2D": { "$path": "src" }, "ArenaConfig": { "$path": "examples/Config.luau" } },
+    "ReplicatedStorage": { "Game2D": { "$path": "src" }, "ArenaMenu": { "$path": "examples/Menu.luau" }, "ArenaConfig": { "$path": "examples/Config.luau" } },
     "StarterPlayer": {
       "StarterPlayerScripts": { "Arena": { "$path": "examples/Arena.client.luau" } }
     },

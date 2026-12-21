@@ -1,15 +1,27 @@
 # roblox-2d-game-framework
 
-A modular Luau framework for single-lane 2D battles in Roblox. The included **Ember Pass** example runs a two-stage campaign with a stationary hero, approaching enemies and a boss that attacks faster at half health. It draws its own pixel art with Roblox GUI objects. No uploaded assets or runtime packages are required.
+A modular Luau framework for single-lane 2D battles in Roblox. **Ember Pass** is a playable three-stage campaign with seven waves, two bosses and a choice of upgrades after each of the first two stages. The demo uses original procedural pixel art and requires no uploaded assets or runtime packages.
+
+![Hero selection in Roblox Studio](Heroes.jpg)
 
 ## Installation
 
 1. Install Roblox Studio and the [Rojo CLI](https://rojo.space/docs/v7/getting-started/installation/).
 2. From the repository root, run `rojo build default.project.json -o EmberPass.rbxlx`.
 3. Open the resulting place in Studio. Use **Play** (F5) to start a client. If you already have the built place, start here.
-4. Nova targets the closest enemy automatically. Click or tap **Burst** to damage every enemy, then wait four seconds to recharge. Save a burst for the boss. **Play Again** resets the campaign and rolls a new rarity.
+4. Choose a hero. Basic attacks automatically target the nearest enemy. Click the hero skill to hit all enemies and **Guard** when a meteor warning appears. Guard blocks damage for 1.5 seconds and recharges in five seconds.
 
-For live editing, run `rojo serve` and connect the Rojo Studio plugin in a fresh place. To reuse only the library, map `src` to a folder named `Game2D` under ReplicatedStorage in your own project. The demo also needs `examples/Config.luau` as the ModuleScript `ReplicatedStorage.ArenaConfig` and `examples/Arena.client.luau` as a LocalScript in StarterPlayerScripts.
+| Hero | Base HP | Skill | Recharge |
+| --- | ---: | --- | ---: |
+| Nova | 105 | Pulse hits for twice her power | 4 s |
+| Flint | 145 | Forge hits for 1.25× power and restores up to 10 HP | 4 s |
+| Lyra | 84 | Flare hits for 2.5× power | 3 s |
+
+Clear Dusk Pass, Ember Peak and Polar Rift. At camp, choose attack power, armor or healing with a permanent max HP increase for this run. Cinder and Eclipse charge a meteor for 1.2 seconds and speed up their basic attacks at half health. The pause menu and results screen let you switch heroes or replay the same rarity. Best time resets when the client closes.
+
+![Cinder charging a meteor in Roblox Studio](Meteor.jpg)
+
+For live editing, run `rojo serve` and connect the Rojo Studio plugin in a fresh place. To reuse only the library, map `src` to a folder named `Game2D` under ReplicatedStorage in your own project. The demo also needs `examples/Config.luau` as the ModuleScript `ReplicatedStorage.ArenaConfig` `examples/Menu.luau` as `ReplicatedStorage.ArenaMenu`, and `examples/Arena.client.luau` as a LocalScript in StarterPlayerScripts.
 
 ## Start a battle
 
@@ -23,16 +35,24 @@ local Rarity = require(modules:WaitForChild("Rarity"))
 local config = require(storage:WaitForChild("ArenaConfig"))
 
 local tier = Rarity.roll(config.tiers, 0.75) -- Rare
-local battle = Battle.new(config.hero, tier, config.stages)
+local battle = Battle.new(config.hero, tier, config.stages, {intermissions = true})
 for frame = 1, 60 * 90 do
+    if battle.status == "camp" then
+        battle:choose(battle.progress.stage == 2 and "power" or "heal")
+    end
+    for _, enemy in battle.enemies do
+        if enemy.windup > 0 then battle:guard() end
+    end
     battle:burst() -- returns false during recharge
     battle:step(1 / 60)
-    if battle.status ~= "playing" then break end
+    if battle.status == "won" or battle.status == "lost" then break end
 end
 print(battle.status, battle.hero.hp)
 ```
 
-For real-time play, pass elapsed seconds into `battle:step(dt)` once per frame. The simulation runs at 60 ticks per second and processes at most 0.25 seconds per call. Read `hero`, `enemies`, `progress.stage`, `progress.wave`, `recharge` and `status` to draw the scene. Status is `playing`, `won` or `lost`. A burst applies damage immediately. The next tick removes defeated enemies and resolves wave transitions.
+For real-time play, pass elapsed seconds into `battle:step(dt)` once per frame. The simulation runs at 60 ticks per second and processes at most 0.25 seconds per call. Read `hero`, `enemies`, `progress.stage`, `progress.wave`, `recharge` and `status` to draw the scene. Status is `playing`, `camp`, `won` or `lost`. A burst applies damage immediately. The next tick removes defeated enemies and resolves wave transitions.
+
+With no fourth argument, battles advance automatically. Set `intermissions = true` to freeze simulation at stage boundaries until `battle:choose("power")`, `battle:choose("armor")` or `battle:choose("heal")` succeeds. To pause manually, stop calling step and block input. Read `battle.stats` for seconds, kills, damage, taken, bursts and guards. An optional synchronous `onHit(source, target, damage)` function in the fourth argument receives actual damage after armor and shield checks. Avoid yielding or mutating the battle inside the callback.
 
 ## Customize the game
 
@@ -80,16 +100,11 @@ Cell numbers start at zero and run left to right, then top to bottom. Set `loop 
 
 ## Tests and limits
 
-Run `luau tests/run.luau` with the [Luau CLI](https://github.com/luau-lang/luau/releases) from the repository root. Eight tests cover weighted selection, actor isolation, combat, boss behavior, animation timing and offsets, progression, victory and defeat. Active runs exercise all three tiers at simulated 30 and 120 FPS.
+Run `luau tests/run.luau` with the [Luau CLI](https://github.com/luau-lang/luau/releases) from the repository root. Thirteen tests cover weighted selection, character isolation, attacks, boss behavior, sprite timing and offsets, wave progression, victory, defeat, guard, all three heroes, camp upgrades and damage accounting. Nova runs at simulated 30 and 120 FPS across all three tiers. Each hero also has a Common-tier completion test at 60 FPS.
 
-The initial local checks used Luau 0.751 and Rojo 7.8.1. All Luau files compiled, the CLI suite passed and the place built. These checks do not execute Roblox services.
+Verified with Luau 0.751 and Rojo 7.8.1. Desktop Studio checks included hero selection, attacks, skill and guard buttons, pause and resume, camp choices, meteor warning and a full Flint victory.
 
-**Untested in Studio** — run these checks before release.
-
-- Play through both stages and check the boss label, HP bars, hit flashes, victory, defeat and restart.
-- Try mouse and touch input at desktop and phone sizes. Check for clipping and readable labels.
-- Test the optional ImageLabel adapter with a permitted asset. Check cell boundaries and playback speed.
-- Check live sync if using the Rojo plugin. Device performance and long sessions have not been measured.
+**Still untested** — physical touch devices, portrait layout, the optional ImageLabel adapter with a hosted asset, live Rojo plugin sync, long sessions and device performance. Nova and Lyra campaign completions were simulated in Luau, not played through in Studio.
 
 The demo keeps all state on each client. It provides no multiplayer synchronization, persistent inventory or trusted rewards. For competitive play or saved rewards, run the simulation and rarity selection on the server, validate player requests there and replicate display state to clients.
 

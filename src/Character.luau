@@ -2,7 +2,7 @@
 local Character = {}
 export type Definition = {
     name: string, health: number, power: number, interval: number,
-    reach: number, speed: number, armor: number?, boss: boolean?
+    reach: number, speed: number, armor: number?, boss: boolean?, tint: string?
 }
 
 function Character.new(def: Definition, team: string, x: number, multiplier: number?)
@@ -11,7 +11,7 @@ function Character.new(def: Definition, team: string, x: number, multiplier: num
     assert(def.reach >= 0 and def.speed >= 0 and (def.armor or 0) >= 0)
     local hp = math.max(1, math.round(def.health * scale))
     return {
-        name = def.name, team = team, x = x, hp = hp, maxHp = hp,
+        name = def.name, team = team, x = x, hp = hp, maxHp = hp, tint = def.tint or "62f5dc",
         power = math.max(1, math.round(def.power * scale)), armor = def.armor or 0,
         interval = def.interval, reach = def.reach, speed = def.speed,
         boss = def.boss == true, enraged = false, cooldown = 0, flash = 0,
